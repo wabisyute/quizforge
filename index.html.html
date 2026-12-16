@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>QuizForge</title>
+
+<!-- PWA / Home Screen support -->
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QuizForge">
+<link rel="manifest" href="data:application/manifest+json,{"name":"QuizForge","short_name":"QuizForge","start_url":".","display":"standalone","background_color":"#09090b","theme_color":"#09090b","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%238b5cf6'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E","sizes":"any","type":"image/svg+xml","purpose":"any"}]}">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%238b5cf6'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #09090b;
+    --card: #18181f;
+    --border: #2a2a36;
+    --accent: #8b5cf6;
+    --accent2: #22d3ee;
+    --green: #34d399;
+    --red: #f87171;
+    --orange: #fb923c;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --dim: #71717a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Outfit', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 16px 32px;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    top: -30%; left: 50%;
+    transform: translateX(-50%);
+    width: 120%; height: 60%;
+    background: radial-gradient(ellipse, rgba(139,92,246,0.12) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  .app { width: 100%; max-width: 460px; position: relative; z-index: 1; }
+  .header { padding: 28px 0 8px; text-align: center; }
+  .logo {
+    font-size: 1.75rem; font-weight: 800; letter-spacing: -1px;
+    background: linear-gradient(135deg, #c4b5fd, #22d3ee);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .tagline { color: var(--dim); font-size: 0.85rem; margin-top: 4px; }
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  .stats-bar { display: flex; gap: 8px; margin: 16px 0 20px; }
+  .stat-chip {
+    flex: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 8px; text-align: center;
+  }
+  .stat-chip .num { font-size: 1.2rem; font-weight: 700; color: var(--accent2); }
+  .stat-chip .label { font-size: 0.7rem; color: var(--dim); margin-top: 2px; }
+  .section-label {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--dim); margin: 18px 0 8px;
+  }
+  .diff-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .pill {
+    flex: 1; padding: 11px 6px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: var(--card);
+    color: var(--muted); font-family: inherit; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .pill.active {
+    border-color: var(--accent);
+    background: rgba(139,92,246,0.15); color: var(--text);
+  }
+  .toggle-card {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 14px 16px; margin: 14px 0;
+    cursor: pointer; transition: border-color 0.15s;
+  }
+  .toggle-card.on { border-color: var(--accent2); }
+  .toggle-card .title { font-weight: 600; font-size: 0.95rem; }
+  .toggle-card .sub { font-size: 0.75rem; color: var(--dim); margin-top: 2px; }
+  .switch {
+    width: 46px; height: 26px; background: #2a2a36;
+    border-radius: 13px; position: relative; transition: background 0.2s;
+  }
+  .toggle-card.on .switch { background: var(--accent2); }
+  .switch::after {
+    content: ""; position: absolute; width: 20px; height: 20px;
+    background: white; border-radius: 50%; top: 3px; left: 3px; transition: left 0.2s;
+  }
+  .toggle-card.on .switch::after { left: 23px; }
+  .mode-btn {
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 16px; padding: 16px; margin-bottom: 10px;
+    color: var(--text); font-family: inherit; cursor: pointer; text-align: left;
+    transition: all 0.15s;
+  }
+  .mode-btn:active { transform: scale(0.98); }
+  .mode-icon {
+    width: 48px; height: 48px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; flex-shrink: 0;
+  }
+  .mode-btn.gk .mode-icon { background: rgba(52,211,153,0.15); }
+  .mode-btn.flags .mode-icon { background: rgba(34,211,238,0.15); }
+  .mode-btn.lang .mode-icon { background: rgba(251,146,60,0.15); }
+  .mode-title { font-weight: 700; font-size: 1.05rem; }
+  .mode-desc { font-size: 0.78rem; color: var(--dim); margin-top: 2px; }
+  .quiz-top {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 0 12px;
+  }
+  .quiz-meta { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+  .score-pill {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 0.95rem;
+  }
+  .score-pill .streak { color: var(--orange); margin-left: 6px; font-size: 0.85rem; }
+  .progress-track {
+    height: 5px; background: var(--border); border-radius: 3px;
+    margin-bottom: 18px; overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px; transition: width 0.35s ease;
+  }
+  .timer-bar {
+    height: 4px; background: var(--border); border-radius: 2px;
+    margin-bottom: 14px; overflow: hidden; display: none;
+  }
+  .timer-bar.show { display: block; }
+  .timer-fill { height: 100%; width: 100%; background: var(--accent2); transition: width 0.1s linear; }
+  .timer-fill.urgent { background: var(--red); }
+  .q-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px 20px; margin-bottom: 16px;
+    text-align: center; min-height: 150px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  .flag-big { font-size: 5.8rem; line-height: 1; margin-bottom: 6px; }
+  .lang-text { font-size: 1.25rem; line-height: 1.55; font-weight: 500; margin-bottom: 6px; }
+  .q-text { font-size: 1.15rem; line-height: 1.45; font-weight: 500; }
+  .options { display: grid; gap: 9px; }
+  .opt {
+    background: var(--card); border: 1.5px solid var(--border);
+    color: var(--text); padding: 14px 16px; border-radius: 14px;
+    font-family: inherit; font-size: 0.98rem; font-weight: 500;
+    cursor: pointer; text-align: left; transition: all 0.12s;
+  }
+  .opt:active { transform: scale(0.98); }
+  .opt.correct { background: rgba(52,211,153,0.18); border-color: var(--green); color: var(--green); }
+  .opt.wrong { background: rgba(248,113,113,0.15); border-color: var(--red); color: var(--red); }
+  .opt.disabled { pointer-events: none; opacity: 0.65; }
+  .feedback {
+    text-align: center; margin-top: 14px; font-size: 0.95rem;
+    font-weight: 600; min-height: 22px;
+  }
+  .btn-primary {
+    display: block; width: 100%;
+    background: linear-gradient(135deg, #7c3aed, #6d28d9);
+    color: white; border: none; padding: 15px; border-radius: 14px;
+    font-family: inherit; font-size: 1.05rem; font-weight: 700;
+    margin-top: 14px; cursor: pointer;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-ghost {
+    display: block; width: 100%; background: transparent;
+    border: 1.5px solid var(--border); color: var(--muted);
+    padding: 13px; border-radius: 14px; font-family: inherit;
+    font-size: 0.95rem; font-weight: 600; margin-top: 10px; cursor: pointer;
+  }
+  .result-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 24px; padding: 36px 24px; text-align: center; margin-top: 40px;
+  }
+  .result-emoji { font-size: 3rem; margin-bottom: 8px; }
+  .result-score {
+    font-size: 3.2rem; font-weight: 800; letter-spacing: -2px;
+    background: linear-gradient(135deg, #c4b5fd, #22d3ee);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .result-msg { color: var(--muted); margin: 10px 0 6px; font-size: 1.05rem; }
+  .result-sub { color: var(--dim); font-size: 0.85rem; margin-bottom: 24px; }
+  .ach-unlocked {
+    background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.3);
+    border-radius: 12px; padding: 12px; margin-bottom: 16px; font-size: 0.9rem;
+  }
+  .ach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .ach-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 10px; text-align: center; opacity: 0.4;
+  }
+  .ach-item.unlocked { opacity: 1; border-color: rgba(139,92,246,0.4); }
+  .ach-item .icon { font-size: 1.4rem; }
+  .ach-item .name { font-size: 0.72rem; font-weight: 600; margin-top: 4px; }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; }
+  .hidden { display: none !important; }
+  @keyframes comboPop {
+    0% { transform: scale(0.6); opacity: 0; }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .combo-pop { animation: comboPop 0.35s ease; }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="app">
+
+<div id="menu" class="screen active">
+  <div class="header">
+    <div class="logo">QuizForge</div>
+    <div class="tagline">Test yourself. Level up.</div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-chip"><div class="num" id="statPlayed">0</div><div class="label">Played</div></div>
+    <div class="stat-chip"><div class="num" id="statBest">0</div><div class="label">Best</div></div>
+    <div class="stat-chip"><div class="num" id="statStreak">0</div><div class="label">Best Streak</div></div>
+  </div>
+
+  <div class="section-label">Difficulty</div>
+  <div class="diff-row">
+    <button class="pill active" data-diff="easy" onclick="setDiff('easy')">Easy</button>
+    <button class="pill" data-diff="medium" onclick="setDiff('medium')">Medium</button>
+    <button class="pill" data-diff="hard" onclick="setDiff('hard')">Hard</button>
+  </div>
+
+  <div class="toggle-card" id="endlessToggle" onclick="toggleEndless()">
+    <div>
+      <div class="title">Endless Mode</div>
+      <div class="sub">Never stops · reshuffles when done</div>
+    </div>
+    <div class="switch"></div>
+  </div>
+
+  <div class="toggle-card" id="timerToggle" onclick="toggleTimer()">
+    <div>
+      <div class="title">Timed Mode</div>
+      <div class="sub">15 seconds per question</div>
+    </div>
+    <div class="switch"></div>
+  </div>
+
+  <div class="section-label">Choose Mode</div>
+
+  <button class="mode-btn gk" onclick="startMode('gk')">
+    <div class="mode-icon">🧠</div>
+    <div>
+      <div class="mode-title">General Knowledge</div>
+      <div class="mode-desc">Science, history, geography & more</div>
+    </div>
+  </button>
+  <button class="mode-btn flags" onclick="startMode('flags')">
+    <div class="mode-icon">🏳️</div>
+    <div>
+      <div class="mode-title">Flag Quiz</div>
+      <div class="mode-desc">Identify the country from its flag</div>
+    </div>
+  </button>
+  <button class="mode-btn lang" onclick="startMode('lang')">
+    <div class="mode-icon">🗣️</div>
+    <div>
+      <div class="mode-title">Language Guess</div>
+      <div class="mode-desc">Read a phrase, name the language</div>
+    </div>
+  </button>
+
+  <div class="section-label" style="margin-top:22px">Achievements</div>
+  <div class="ach-grid" id="achGrid"></div>
+</div>
+
+<div id="quiz" class="screen">
+  <div class="quiz-top">
+    <div class="quiz-meta" id="modeLabel">Mode</div>
+    <div class="score-pill">
+      <span id="score">0</span>
+      <span class="streak hidden" id="streakBadge">🔥0</span>
+    </div>
+  </div>
+  <div class="progress-track"><div class="progress-bar" id="progress"></div></div>
+  <div class="timer-bar" id="timerBar"><div class="timer-fill" id="timerFill"></div></div>
+  <div class="q-card" id="questionBox"></div>
+  <div class="options" id="options"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="btn-primary hidden" id="nextBtn" onclick="nextQuestion()">Next →</button>
+  <button class="btn-ghost" id="quitBtn" onclick="quitGame()">← Quit</button>
+</div>
+
+<div id="results" class="screen">
+  <div class="result-card">
+    <div class="result-emoji" id="resultEmoji">🎯</div>
+    <div class="result-score" id="finalScore">0 / 12</div>
+    <div class="result-msg" id="resultMsg">Nice try!</div>
+    <div class="result-sub" id="resultSub"></div>
+    <div class="ach-unlocked hidden" id="newAch"></div>
+    <button class="btn-primary" onclick="restart()">Play Again</button>
+    <button class="btn-ghost" onclick="backToMenu()">← Menu</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const flags = [
+  { emoji:"🇦🇪", name:"United Arab Emirates", d:1 },{ emoji:"🇸🇦", name:"Saudi Arabia", d:1 },
+  { emoji:"🇪🇬", name:"Egypt", d:1 },{ emoji:"🇯🇵", name:"Japan", d:1 },
+  { emoji:"🇰🇷", name:"South Korea", d:1 },{ emoji:"🇨🇳", name:"China", d:1 },
+  { emoji:"🇮🇳", name:"India", d:1 },{ emoji:"🇧🇷", name:"Brazil", d:1 },
+  { emoji:"🇦🇷", name:"Argentina", d:1 },{ emoji:"🇲🇽", name:"Mexico", d:1 },
+  { emoji:"🇨🇦", name:"Canada", d:1 },{ emoji:"🇺🇸", name:"United States", d:1 },
+  { emoji:"🇬🇧", name:"United Kingdom", d:1 },{ emoji:"🇫🇷", name:"France", d:1 },
+  { emoji:"🇩🇪", name:"Germany", d:1 },{ emoji:"🇮🇹", name:"Italy", d:1 },
+  { emoji:"🇪🇸", name:"Spain", d:1 },{ emoji:"🇷🇺", name:"Russia", d:1 },
+  { emoji:"🇦🇺", name:"Australia", d:1 },{ emoji:"🇹🇷", name:"Turkey", d:1 },
+  { emoji:"🇵🇹", name:"Portugal", d:2 },{ emoji:"🇬🇷", name:"Greece", d:2 },
+  { emoji:"🇳🇱", name:"Netherlands", d:2 },{ emoji:"🇧🇪", name:"Belgium", d:2 },
+  { emoji:"🇨🇭", name:"Switzerland", d:2 },{ emoji:"🇸🇪", name:"Sweden", d:2 },
+  { emoji:"🇳🇴", name:"Norway", d:2 },{ emoji:"🇩🇰", name:"Denmark", d:2 },
+  { emoji:"🇫🇮", name:"Finland", d:2 },{ emoji:"🇵🇱", name:"Poland", d:2 },
+  { emoji:"🇺🇦", name:"Ukraine", d:2 },{ emoji:"🇳🇿", name:"New Zealand", d:2 },
+  { emoji:"🇿🇦", name:"South Africa", d:2 },{ emoji:"🇳🇬", name:"Nigeria", d:2 },
+  { emoji:"🇰🇪", name:"Kenya", d:2 },{ emoji:"🇲🇦", name:"Morocco", d:2 },
+  { emoji:"🇹🇳", name:"Tunisia", d:2 },{ emoji:"🇮🇶", name:"Iraq", d:2 },
+  { emoji:"🇮🇷", name:"Iran", d:2 },{ emoji:"🇵🇰", name:"Pakistan", d:2 },
+  { emoji:"🇧🇩", name:"Bangladesh", d:2 },{ emoji:"🇹🇭", name:"Thailand", d:2 },
+  { emoji:"🇻🇳", name:"Vietnam", d:2 },{ emoji:"🇮🇩", name:"Indonesia", d:2 },
+  { emoji:"🇲🇾", name:"Malaysia", d:2 },{ emoji:"🇸🇬", name:"Singapore", d:2 },
+  { emoji:"🇵🇭", name:"Philippines", d:2 },{ emoji:"🇨🇱", name:"Chile", d:2 },
+  { emoji:"🇨🇴", name:"Colombia", d:2 },{ emoji:"🇵🇪", name:"Peru", d:2 },
+  { emoji:"🇦🇹", name:"Austria", d:2 },{ emoji:"🇮🇪", name:"Ireland", d:2 },
+  { emoji:"🇨🇿", name:"Czechia", d:2 },{ emoji:"🇭🇺", name:"Hungary", d:2 },
+  { emoji:"🇷🇴", name:"Romania", d:2 },{ emoji:"🇭🇷", name:"Croatia", d:3 },
+  { emoji:"🇷🇸", name:"Serbia", d:3 },{ emoji:"🇧🇬", name:"Bulgaria", d:3 },
+  { emoji:"🇸🇰", name:"Slovakia", d:3 },{ emoji:"🇸🇮", name:"Slovenia", d:3 },
+  { emoji:"🇱🇹", name:"Lithuania", d:3 },{ emoji:"🇱🇻", name:"Latvia", d:3 },
+  { emoji:"🇪🇪", name:"Estonia", d:3 },{ emoji:"🇮🇸", name:"Iceland", d:3 },
+  { emoji:"🇱🇺", name:"Luxembourg", d:3 },{ emoji:"🇲🇹", name:"Malta", d:3 },
+  { emoji:"🇨🇾", name:"Cyprus", d:3 },{ emoji:"🇦🇱", name:"Albania", d:3 },
+  { emoji:"🇲🇰", name:"North Macedonia", d:3 },{ emoji:"🇧🇦", name:"Bosnia and Herzegovina", d:3 },
+  { emoji:"🇬🇪", name:"Georgia", d:3 },{ emoji:"🇦🇲", name:"Armenia", d:3 },
+  { emoji:"🇦🇿", name:"Azerbaijan", d:3 },{ emoji:"🇰🇿", name:"Kazakhstan", d:3 },
+  { emoji:"🇺🇿", name:"Uzbekistan", d:3 },{ emoji:"🇶🇦", name:"Qatar", d:3 },
+  { emoji:"🇰🇼", name:"Kuwait", d:3 },{ emoji:"🇧🇭", name:"Bahrain", d:3 },
+  { emoji:"🇴🇲", name:"Oman", d:3 },{ emoji:"🇯🇴", name:"Jordan", d:3 },
+  { emoji:"🇱🇧", name:"Lebanon", d:3 },{ emoji:"🇸🇾", name:"Syria", d:3 },
+  { emoji:"🇾🇪", name:"Yemen", d:3 },{ emoji:"🇸🇩", name:"Sudan", d:3 },
+  { emoji:"🇪🇹", name:"Ethiopia", d:3 },{ emoji:"🇬🇭", name:"Ghana", d:3 },
+  { emoji:"🇹🇿", name:"Tanzania", d:3 },{ emoji:"🇺🇬", name:"Uganda", d:3 },
+  { emoji:"🇸🇳", name:"Senegal", d:3 },{ emoji:"🇨🇮", name:"Ivory Coast", d:3 },
+  { emoji:"🇨🇲", name:"Cameroon", d:3 },{ emoji:"🇦🇴", name:"Angola", d:3 },
+  { emoji:"🇲🇿", name:"Mozambique", d:3 },{ emoji:"🇿🇼", name:"Zimbabwe", d:3 },
+  { emoji:"🇿🇲", name:"Zambia", d:3 },{ emoji:"🇱🇰", name:"Sri Lanka", d:3 },
+  { emoji:"🇳🇵", name:"Nepal", d:3 },{ emoji:"🇲🇲", name:"Myanmar", d:3 },
+  { emoji:"🇰🇭", name:"Cambodia", d:3 },{ emoji:"🇱🇦", name:"Laos", d:3 },
+  { emoji:"🇲🇳", name:"Mongolia", d:3 },{ emoji:"🇰🇵", name:"North Korea", d:3 },
+  { emoji:"🇹🇼", name:"Taiwan", d:3 },{ emoji:"🇭🇰", name:"Hong Kong", d:3 },
+  { emoji:"🇨🇺", name:"Cuba", d:3 },{ emoji:"🇯🇲", name:"Jamaica", d:3 },
+  { emoji:"🇵🇦", name:"Panama", d:3 },{ emoji:"🇨🇷", name:"Costa Rica", d:3 },
+  { emoji:"🇬🇹", name:"Guatemala", d:3 },{ emoji:"🇺🇾", name:"Uruguay", d:3 },
+  { emoji:"🇵🇾", name:"Paraguay", d:3 },{ emoji:"🇧🇴", name:"Bolivia", d:3 },
+  { emoji:"🇪🇨", name:"Ecuador", d:3 },{ emoji:"🇻🇪", name:"Venezuela", d:3 }
+];
+
+const languages = [
+  { text:"Bonjour, comment ça va ?", lang:"French", d:1 },
+  { text:"Hola, ¿cómo estás?", lang:"Spanish", d:1 },
+  { text:"Ciao, come stai?", lang:"Italian", d:1 },
+  { text:"Olá, como você está?", lang:"Portuguese", d:1 },
+  { text:"Guten Tag, wie geht's?", lang:"German", d:1 },
+  { text:"こんにちは、お元気ですか？", lang:"Japanese", d:1 },
+  { text:"안녕하세요, 잘 지내세요?", lang:"Korean", d:1 },
+  { text:"你好，你好吗？", lang:"Chinese", d:1 },
+  { text:"Привет, как дела?", lang:"Russian", d:1 },
+  { text:"مرحبا، كيف حالك؟", lang:"Arabic", d:1 },
+  { text:"Merhaba, nasılsın?", lang:"Turkish", d:2 },
+  { text:"Γεια σου, τι κάνεις;", lang:"Greek", d:2 },
+  { text:"Hej, hur mår du?", lang:"Swedish", d:2 },
+  { text:"Hallo, hoe gaat het?", lang:"Dutch", d:2 },
+  { text:"Cześć, co słychać?", lang:"Polish", d:2 },
+  { text:"Xin chào, bạn khỏe không?", lang:"Vietnamese", d:2 },
+  { text:"สวัสดีครับ คุณสบายดีไหม", lang:"Thai", d:2 },
+  { text:"नमस्ते, आप कैसे हैं?", lang:"Hindi", d:2 },
+  { text:"Selamat pagi, apa kabar?", lang:"Indonesian", d:2 },
+  { text:"Hei, hvordan har du det?", lang:"Norwegian", d:2 },
+  { text:"Hei, miten menee?", lang:"Finnish", d:2 },
+  { text:"Ahoj, jak se máš?", lang:"Czech", d:2 },
+  { text:"Szia, hogy vagy?", lang:"Hungarian", d:2 },
+  { text:"Bună, ce mai faci?", lang:"Romanian", d:2 },
+  { text:"Labas, kaip sekasi?", lang:"Lithuanian", d:3 },
+  { text:"Sveiki, kā tev iet?", lang:"Latvian", d:3 },
+  { text:"Tere, kuidas läheb?", lang:"Estonian", d:3 },
+  { text:"Zdravo, kako si?", lang:"Serbian", d:3 },
+  { text:"Bok, kako si?", lang:"Croatian", d:3 },
+  { text:"Здравей, как си?", lang:"Bulgarian", d:3 },
+  { text:"გამარჯობა, როგორ ხარ?", lang:"Georgian", d:3 },
+  { text:"Բարև, ինչպե՞ս ես", lang:"Armenian", d:3 },
+  { text:"Salam, necəsən?", lang:"Azerbaijani", d:3 },
+  { text:"Сәлем, қалың қалай?", lang:"Kazakh", d:3 },
+  { text:"Habari, hujambo?", lang:"Swahili", d:3 },
+  { text:"Shalom, ma shlomcha?", lang:"Hebrew", d:3 },
+  { text:"سلام، حال شما چطور است؟", lang:"Persian", d:3 },
+  { text:"নমস্কার, আপনি কেমন আছেন?", lang:"Bengali", d:3 },
+  { text:"வணக்கம், நீங்கள் எப்படி இருக்கிறீர்கள்?", lang:"Tamil", d:3 },
+  { text:"Sawubona, unjani?", lang:"Zulu", d:3 },
+  { text:"Bawo ni, ṣe daadaa ni?", lang:"Yoruba", d:3 }
+];
+
+const gkQuestions = [
+  { q:"What is the capital of Japan?", a:"Tokyo", opts:["Tokyo","Osaka","Kyoto","Nagoya"], d:1 },
+  { q:"Which planet is known as the Red Planet?", a:"Mars", opts:["Venus","Mars","Jupiter","Mercury"], d:1 },
+  { q:"How many continents are there?", a:"7", opts:["5","6","7","8"], d:1 },
+  { q:"What is the largest ocean on Earth?", a:"Pacific Ocean", opts:["Atlantic Ocean","Indian Ocean","Pacific Ocean","Arctic Ocean"], d:1 },
+  { q:"Who painted the Mona Lisa?", a:"Leonardo da Vinci", opts:["Michelangelo","Leonardo da Vinci","Raphael","Van Gogh"], d:1 },
+  { q:"What is the chemical symbol for gold?", a:"Au", opts:["Go","Gd","Au","Ag"], d:1 },
+  { q:"In which year did World War II end?", a:"1945", opts:["1943","1944","1945","1946"], d:1 },
+  { q:"What is the longest river in the world?", a:"Nile", opts:["Amazon","Nile","Yangtze","Mississippi"], d:1 },
+  { q:"Which country invented paper?", a:"China", opts:["Egypt","India","China","Greece"], d:1 },
+  { q:"How many sides does a hexagon have?", a:"6", opts:["5","6","7","8"], d:1 },
+  { q:"What is the currency of the United Kingdom?", a:"Pound Sterling", opts:["Euro","Pound Sterling","Dollar","Franc"], d:1 },
+  { q:"Which gas do plants absorb?", a:"Carbon dioxide", opts:["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"], d:1 },
+  { q:"Who wrote Romeo and Juliet?", a:"William Shakespeare", opts:["Charles Dickens","William Shakespeare","Jane Austen","Mark Twain"], d:1 },
+  { q:"What is the tallest mountain in the world?", a:"Mount Everest", opts:["K2","Mount Everest","Kangchenjunga","Lhotse"], d:1 },
+  { q:"Which animal is known as the King of the Jungle?", a:"Lion", opts:["Tiger","Lion","Elephant","Gorilla"], d:1 },
+  { q:"How many players on a soccer team on the field?", a:"11", opts:["9","10","11","12"], d:1 },
+  { q:"What is the main language of Brazil?", a:"Portuguese", opts:["Spanish","Portuguese","French","English"], d:1 },
+  { q:"Where is the Eiffel Tower?", a:"Paris", opts:["London","Rome","Paris","Berlin"], d:1 },
+  { q:"What is H2O commonly known as?", a:"Water", opts:["Salt","Water","Oxygen","Hydrogen"], d:1 },
+  { q:"Which planet is closest to the Sun?", a:"Mercury", opts:["Venus","Earth","Mercury","Mars"], d:1 },
+  { q:"How many days are in a leap year?", a:"366", opts:["365","366","364","360"], d:1 },
+  { q:"What color is chlorophyll?", a:"Green", opts:["Blue","Green","Red","Yellow"], d:1 },
+  { q:"Which ocean is to the east of Africa?", a:"Indian Ocean", opts:["Atlantic Ocean","Pacific Ocean","Indian Ocean","Arctic Ocean"], d:1 },
+  { q:"What is the capital of France?", a:"Paris", opts:["Lyon","Marseille","Paris","Nice"], d:1 },
+  { q:"How many legs does a spider have?", a:"8", opts:["6","8","10","12"], d:1 },
+  { q:"What is the capital of Canada?", a:"Ottawa", opts:["Toronto","Vancouver","Ottawa","Montreal"], d:2 },
+  { q:"Which element has atomic number 1?", a:"Hydrogen", opts:["Helium","Hydrogen","Oxygen","Carbon"], d:2 },
+  { q:"Who discovered penicillin?", a:"Alexander Fleming", opts:["Marie Curie","Alexander Fleming","Louis Pasteur","Isaac Newton"], d:2 },
+  { q:"What is the largest desert in the world?", a:"Antarctic Desert", opts:["Sahara","Gobi","Antarctic Desert","Arabian"], d:2 },
+  { q:"Where is the ancient city of Petra?", a:"Jordan", opts:["Egypt","Jordan","Syria","Iraq"], d:2 },
+  { q:"Approximate speed of light?", a:"300,000 km/s", opts:["150,000 km/s","300,000 km/s","500,000 km/s","1,000,000 km/s"], d:2 },
+  { q:"Who composed the Four Seasons?", a:"Vivaldi", opts:["Mozart","Bach","Vivaldi","Beethoven"], d:2 },
+  { q:"What is the capital of Australia?", a:"Canberra", opts:["Sydney","Melbourne","Canberra","Brisbane"], d:2 },
+  { q:"Universal blood donor type?", a:"O negative", opts:["A positive","B negative","O negative","AB positive"], d:2 },
+  { q:"In which year did the Titanic sink?", a:"1912", opts:["1905","1912","1918","1923"], d:2 },
+  { q:"Chemical formula for table salt?", a:"NaCl", opts:["H2O","CO2","NaCl","KCl"], d:2 },
+  { q:"Which country has the most time zones?", a:"France", opts:["Russia","USA","France","China"], d:2 },
+  { q:"First person on the Moon?", a:"Neil Armstrong", opts:["Buzz Aldrin","Neil Armstrong","Yuri Gagarin","John Glenn"], d:2 },
+  { q:"Smallest country in the world?", a:"Vatican City", opts:["Monaco","Vatican City","San Marino","Liechtenstein"], d:2 },
+  { q:"Which organ produces insulin?", a:"Pancreas", opts:["Liver","Kidney","Pancreas","Stomach"], d:2 },
+  { q:"Capital of South Korea?", a:"Seoul", opts:["Busan","Incheon","Seoul","Daegu"], d:2 },
+  { q:"Planet with the most moons?", a:"Saturn", opts:["Jupiter","Saturn","Uranus","Neptune"], d:2 },
+  { q:"Year the Berlin Wall fell?", a:"1989", opts:["1985","1987","1989","1991"], d:2 },
+  { q:"Hardest natural substance?", a:"Diamond", opts:["Gold","Iron","Diamond","Quartz"], d:2 },
+  { q:"Saltiest sea?", a:"Dead Sea", opts:["Red Sea","Dead Sea","Mediterranean","Black Sea"], d:2 },
+  { q:"What does DNA stand for?", a:"Deoxyribonucleic acid", opts:["Deoxyribonucleic acid","Dinucleic acid","Dual nucleic acid","Deoxy nuclear acid"], d:2 },
+  { q:"Capital of Brazil?", a:"Brasília", opts:["Rio de Janeiro","São Paulo","Brasília","Salvador"], d:2 },
+  { q:"Who invented the telephone?", a:"Alexander Graham Bell", opts:["Thomas Edison","Alexander Graham Bell","Nikola Tesla","Guglielmo Marconi"], d:2 },
+  { q:"Largest mammal?", a:"Blue whale", opts:["Elephant","Blue whale","Giraffe","Sperm whale"], d:2 },
+  { q:"How many bones in the adult human body?", a:"206", opts:["186","206","226","256"], d:2 },
+  { q:"Capital of Kazakhstan?", a:"Astana", opts:["Almaty","Astana","Tashkent","Bishkek"], d:3 },
+  { q:"Who proposed general relativity?", a:"Albert Einstein", opts:["Newton","Einstein","Hawking","Bohr"], d:3 },
+  { q:"Deepest point in the ocean?", a:"Mariana Trench", opts:["Tonga Trench","Mariana Trench","Puerto Rico Trench","Java Trench"], d:3 },
+  { q:"Year the UN was founded?", a:"1945", opts:["1919","1945","1950","1960"], d:3 },
+  { q:"Capital of Burkina Faso?", a:"Ouagadougou", opts:["Bamako","Ouagadougou","Niamey","Accra"], d:3 },
+  { q:"Highest atomic number natural element?", a:"Uranium", opts:["Plutonium","Uranium","Thorium","Radium"], d:3 },
+  { q:"Who wrote The Divine Comedy?", a:"Dante Alighieri", opts:["Petrarch","Dante Alighieri","Boccaccio","Machiavelli"], d:3 },
+  { q:"Longest mountain range?", a:"Andes", opts:["Rockies","Himalayas","Andes","Alps"], d:3 },
+  { q:"Country formerly known as Persia?", a:"Iran", opts:["Iraq","Iran","Turkey","Afghanistan"], d:3 },
+  { q:"Capital of Mongolia?", a:"Ulaanbaatar", opts:["Ulaanbaatar","Astana","Bishkek","Tashkent"], d:3 },
+  { q:"War fought 1950–1953?", a:"Korean War", opts:["Vietnam War","Korean War","Gulf War","Falklands War"], d:3 },
+  { q:"SI unit of force?", a:"Newton", opts:["Joule","Watt","Newton","Pascal"], d:3 },
+  { q:"African country never colonized?", a:"Ethiopia", opts:["Liberia","Ethiopia","Ghana","Morocco"], d:3 },
+  { q:"Who painted The Starry Night?", a:"Vincent van Gogh", opts:["Monet","Van Gogh","Picasso","Rembrandt"], d:3 },
+  { q:"Capital of New Zealand?", a:"Wellington", opts:["Auckland","Wellington","Christchurch","Hamilton"], d:3 },
+  { q:"Most abundant gas in Earth's atmosphere?", a:"Nitrogen", opts:["Oxygen","Nitrogen","Carbon dioxide","Argon"], d:3 },
+  { q:"Year of the Chernobyl disaster?", a:"1986", opts:["1979","1986","1991","1995"], d:3 },
+  { q:"Largest internal organ?", a:"Liver", opts:["Lungs","Liver","Heart","Intestines"], d:3 },
+  { q:"Country with the most islands?", a:"Sweden", opts:["Indonesia","Sweden","Canada","Finland"], d:3 },
+  { q:"Our galaxy's name?", a:"Milky Way", opts:["Andromeda","Milky Way","Triangulum","Whirlpool"], d:3 },
+  { q:"Capital of the Byzantine Empire?", a:"Constantinople", opts:["Rome","Athens","Constantinople","Alexandria"], d:3 },
+  { q:"Chemical symbol for tungsten?", a:"W", opts:["Tu","Tg","W","Tn"], d:3 },
+  { q:"First woman to win a Nobel Prize?", a:"Marie Curie", opts:["Rosalind Franklin","Marie Curie","Dorothy Hodgkin","Ada Lovelace"], d:3 },
+  { q:"Capital of Angola?", a:"Luanda", opts:["Maputo","Luanda","Kinshasa","Harare"], d:3 },
+  { q:"Which layer of Earth is liquid?", a:"Outer core", opts:["Mantle","Outer core","Inner core","Crust"], d:3 },
+  { q:"Who developed the theory of evolution by natural selection?", a:"Charles Darwin", opts:["Lamarck","Darwin","Mendel","Wallace"], d:3 },
+  { q:"What is the capital of Finland?", a:"Helsinki", opts:["Oslo","Stockholm","Helsinki","Copenhagen"], d:3 },
+  { q:"Which vitamin is produced when skin is exposed to sunlight?", a:"Vitamin D", opts:["Vitamin A","Vitamin C","Vitamin D","Vitamin K"], d:3 },
+  { q:"What is the largest island in the world?", a:"Greenland", opts:["Australia","Greenland","Madagascar","Borneo"], d:3 },
+  { q:"In computing, what does CPU stand for?", a:"Central Processing Unit", opts:["Central Processing Unit","Computer Personal Unit","Central Program Utility","Core Processing Unit"], d:3 }
+];
+
+const ACHIEVEMENTS = [
+  { id:"first", icon:"🎯", name:"First Blood", desc:"Answer your first question" },
+  { id:"streak5", icon:"🔥", name:"On Fire", desc:"5 correct in a row" },
+  { id:"streak10", icon:"⚡", name:"Unstoppable", desc:"10 correct in a row" },
+  { id:"perfect", icon:"💎", name:"Flawless", desc:"Perfect score in a round" },
+  { id:"flags20", icon:"🏳️", name:"Flag Master", desc:"20 flag questions correct" },
+  { id:"lang15", icon:"🗣️", name:"Polyglot", desc:"15 language questions correct" },
+  { id:"gk30", icon:"🧠", name:"Know-It-All", desc:"30 GK questions correct" },
+  { id:"endless50", icon:"♾️", name:"Marathon", desc:"50 questions in one endless run" }
+];
+
+let difficulty = "easy", endless = false, timed = false, mode = null;
+let questions = [], current = 0, score = 0, streak = 0, bestStreakThisRun = 0;
+let answered = false, totalAnswered = 0, fullPool = [], timerId = null, timerLeft = 15;
+const ROUND_SIZE = 12, TIMER_SECS = 15;
+
+let stats = loadStats();
+function loadStats() {
+  try {
+    return JSON.parse(localStorage.getItem("quizforge_stats")) || {
+      played:0, best:0, bestStreak:0, flagsCorrect:0, langCorrect:0, gkCorrect:0, achievements:[]
+    };
+  } catch { return { played:0, best:0, bestStreak:0, flagsCorrect:0, langCorrect:0, gkCorrect:0, achievements:[] }; }
+}
+function saveStats() { localStorage.setItem("quizforge_stats", JSON.stringify(stats)); }
+
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function ensureAudio() { if (!audioCtx) audioCtx = new AudioCtx(); }
+function beep(freq, dur, type="sine", vol=0.08) {
+  try {
+    ensureAudio();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = vol;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+function playCorrect() { beep(880, 0.1); setTimeout(() => beep(1100, 0.12), 80); }
+function playWrong() { beep(220, 0.2, "square", 0.06); }
+function playStreak() { beep(660, 0.08); setTimeout(()=>beep(880,0.08),60); setTimeout(()=>beep(1100,0.12),120); }
+
+function launchConfetti(count = 60) {
+  const canvas = document.getElementById("confetti");
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const pieces = [], colors = ["#8b5cf6","#22d3ee","#34d399","#fb923c","#f472b6","#facc15"];
+  for (let i = 0; i < count; i++) {
+    pieces.push({
+      x: Math.random()*canvas.width, y: -20-Math.random()*80,
+      w: 6+Math.random()*6, h: 8+Math.random()*8,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      vy: 2+Math.random()*4, vx: -2+Math.random()*4,
+      rot: Math.random()*360, vr: -4+Math.random()*8
+    });
+  }
+  let frames = 0;
+  function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+    });
+    frames++;
+    if (frames < 90) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i>0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function pickWrong(correct, pool, count=3) { return shuffle(pool.filter(x=>x!==correct)).slice(0,count); }
+function maxDiff() { return difficulty==="easy"?1:difficulty==="medium"?2:3; }
+
+function setDiff(d) {
+  difficulty = d;
+  document.querySelectorAll(".pill[data-diff]").forEach(b => b.classList.toggle("active", b.dataset.diff===d));
+}
+function toggleEndless() {
+  endless = !endless;
+  document.getElementById("endlessToggle").classList.toggle("on", endless);
+}
+function toggleTimer() {
+  timed = !timed;
+  document.getElementById("timerToggle").classList.toggle("on", timed);
+}
+
+function buildQ(item, type, names) {
+  if (type==="flag") return { type:"flag", display:item.emoji, answer:item.name, options:shuffle([item.name,...pickWrong(item.name,names)]) };
+  if (type==="lang") return { type:"lang", display:item.text, answer:item.lang, options:shuffle([item.lang,...pickWrong(item.lang,names)]) };
+  return { type:"gk", display:item.q, answer:item.a, options:shuffle(item.opts) };
+}
+
+function renderAchievements() {
+  document.getElementById("achGrid").innerHTML = ACHIEVEMENTS.map(a => {
+    const unlocked = stats.achievements.includes(a.id);
+    return `<div class="ach-item ${unlocked?"unlocked":""}"><div class="icon">${a.icon}</div><div class="name">${a.name}</div></div>`;
+  }).join("");
+}
+function unlockAch(id) {
+  if (stats.achievements.includes(id)) return null;
+  stats.achievements.push(id); saveStats(); renderAchievements();
+  return ACHIEVEMENTS.find(x => x.id===id);
+}
+function updateMenuStats() {
+  document.getElementById("statPlayed").textContent = stats.played;
+  document.getElementById("statBest").textContent = stats.best;
+  document.getElementById("statStreak").textContent = stats.bestStreak;
+  renderAchievements();
+}
+
+function startMode(m) {
+  ensureAudio();
+  mode = m; score=0; streak=0; bestStreakThisRun=0; current=0; totalAnswered=0; answered=false;
+  const maxD = maxDiff();
+  const label = difficulty[0].toUpperCase()+difficulty.slice(1);
+  const tags = [label]; if (endless) tags.push("Endless"); if (timed) tags.push("Timed");
+
+  if (m==="flags") {
+    document.getElementById("modeLabel").textContent = `🏳️ Flags · ${tags.join(" · ")}`;
+    fullPool = flags.filter(f=>f.d<=maxD);
+    const names = fullPool.map(f=>f.name);
+    questions = shuffle(fullPool).map(i=>buildQ(i,"flag",names));
+    if (!endless) questions = questions.slice(0,ROUND_SIZE);
+  } else if (m==="lang") {
+    document.getElementById("modeLabel").textContent = `🗣️ Language · ${tags.join(" · ")}`;
+    fullPool = languages.filter(l=>l.d<=maxD);
+    const names = fullPool.map(l=>l.lang);
+    questions = shuffle(fullPool).map(i=>buildQ(i,"lang",names));
+    if (!endless) questions = questions.slice(0,ROUND_SIZE);
+  } else {
+    document.getElementById("modeLabel").textContent = `🧠 GK · ${tags.join(" · ")}`;
+    fullPool = gkQuestions.filter(q=>q.d<=maxD);
+    questions = shuffle(fullPool).map(i=>buildQ(i,"gk"));
+    if (!endless) questions = questions.slice(0,ROUND_SIZE);
+  }
+
+  document.getElementById("progress").style.opacity = endless ? "0.2" : "1";
+  document.getElementById("timerBar").classList.toggle("show", timed);
+  document.getElementById("quitBtn").textContent = endless||timed ? "← Quit" : "← Menu";
+  document.getElementById("streakBadge").classList.add("hidden");
+  showScreen("quiz");
+  renderQuestion();
+}
+
+function startTimer() {
+  clearInterval(timerId);
+  if (!timed) return;
+  timerLeft = TIMER_SECS;
+  const fill = document.getElementById("timerFill");
+  fill.style.width = "100%"; fill.classList.remove("urgent");
+  timerId = setInterval(() => {
+    timerLeft -= 0.1;
+    const pct = Math.max(0, (timerLeft/TIMER_SECS)*100);
+    fill.style.width = pct+"%";
+    if (timerLeft <= 5) fill.classList.add("urgent");
+    if (timerLeft <= 0) { clearInterval(timerId); if (!answered) autoFail(); }
+  }, 100);
+}
+
+function autoFail() {
+  answered = true; totalAnswered++; streak = 0; updateStreakUI(); playWrong();
+  const q = questions[current];
+  document.querySelectorAll(".opt").forEach(b => {
+    b.classList.add("disabled");
+    if (b.textContent === q.answer) b.classList.add("correct");
+  });
+  document.getElementById("feedback").textContent = `Time's up — ${q.answer}`;
+  document.getElementById("feedback").style.color = "var(--red)";
+  document.getElementById("nextBtn").classList.remove("hidden");
+}
+
+function renderQuestion() {
+  if (!questions.length) refillPool();
+  const q = questions[current];
+  const box = document.getElementById("questionBox");
+  document.getElementById("feedback").textContent = "";
+  document.getElementById("nextBtn").classList.add("hidden");
+  answered = false;
+
+  if (!endless) document.getElementById("progress").style.width = `${(current/questions.length)*100}%`;
+  document.getElementById("score").textContent = score;
+
+  if (q.type==="flag") box.innerHTML = `<div class="flag-big">${q.display}</div><div class="q-text">Which country?</div>`;
+  else if (q.type==="lang") box.innerHTML = `<div class="lang-text">${q.display}</div><div class="q-text">What language is this?</div>`;
+  else box.innerHTML = `<div class="q-text">${q.display}</div>`;
+
+  const optsEl = document.getElementById("options");
+  optsEl.innerHTML = "";
+  q.options.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.className = "opt"; btn.textContent = opt;
+    btn.onclick = () => selectAnswer(opt, btn);
+    optsEl.appendChild(btn);
+  });
+  startTimer();
+}
+
+function selectAnswer(choice, btn) {
+  if (answered) return;
+  answered = true; clearInterval(timerId); totalAnswered++;
+  const q = questions[current];
+  document.querySelectorAll(".opt").forEach(b => b.classList.add("disabled"));
+  let newAch = null;
+
+  if (choice === q.answer) {
+    btn.classList.add("correct"); score++; streak++;
+    if (streak > bestStreakThisRun) bestStreakThisRun = streak;
+    document.getElementById("feedback").textContent = streak>=3 ? `Correct! 🔥 x${streak}` : "Correct!";
+    document.getElementById("feedback").style.color = "var(--green)";
+    if (streak>=5) playStreak(); else playCorrect();
+    if (streak>=3) launchConfetti(30);
+    if (streak===5) newAch = unlockAch("streak5");
+    if (streak===10) newAch = unlockAch("streak10");
+    if (mode==="flags") { stats.flagsCorrect++; if (stats.flagsCorrect>=20) newAch = unlockAch("flags20")||newAch; }
+    if (mode==="lang") { stats.langCorrect++; if (stats.langCorrect>=15) newAch = unlockAch("lang15")||newAch; }
+    if (mode==="gk") { stats.gkCorrect++; if (stats.gkCorrect>=30) newAch = unlockAch("gk30")||newAch; }
+  } else {
+    btn.classList.add("wrong");
+    document.querySelectorAll(".opt").forEach(b => { if (b.textContent===q.answer) b.classList.add("correct"); });
+    document.getElementById("feedback").textContent = `Wrong — ${q.answer}`;
+    document.getElementById("feedback").style.color = "var(--red)";
+    streak = 0; playWrong();
+  }
+
+  unlockAch("first");
+  if (endless && totalAnswered>=50) unlockAch("endless50");
+  updateStreakUI();
+  document.getElementById("score").textContent = score;
+  document.getElementById("nextBtn").classList.remove("hidden");
+  saveStats();
+}
+
+function updateStreakUI() {
+  const badge = document.getElementById("streakBadge");
+  if (streak >= 2) {
+    badge.textContent = `🔥${streak}`;
+    badge.classList.remove("hidden");
+    badge.classList.remove("combo-pop");
+    void badge.offsetWidth;
+    badge.classList.add("combo-pop");
+  } else badge.classList.add("hidden");
+}
+
+function refillPool() {
+  if (mode==="flags") {
+    const names = fullPool.map(f=>f.name);
+    questions = shuffle(fullPool).map(i=>buildQ(i,"flag",names));
+  } else if (mode==="lang") {
+    const names = fullPool.map(l=>l.lang);
+    questions = shuffle(fullPool).map(i=>buildQ(i,"lang",names));
+  } else questions = shuffle(fullPool).map(i=>buildQ(i,"gk"));
+  current = 0;
+}
+
+function nextQuestion() {
+  current++;
+  if (endless) {
+    if (current >= questions.length) refillPool();
+    renderQuestion();
+  } else {
+    if (current >= questions.length) endGame();
+    else renderQuestion();
+  }
+}
+
+function quitGame() {
+  clearInterval(timerId);
+  if (totalAnswered > 0) endGame();
+  else backToMenu();
+}
+
+function endGame() {
+  clearInterval(timerId);
+  stats.played++;
+  if (score > stats.best) stats.best = score;
+  if (bestStreakThisRun > stats.bestStreak) stats.bestStreak = bestStreakThisRun;
+  let newAch = null;
+  if (!endless && score === questions.length && questions.length >= 8) newAch = unlockAch("perfect");
+  saveStats();
+
+  const total = endless ? totalAnswered : questions.length;
+  document.getElementById("finalScore").textContent = `${score} / ${total}`;
+  const pct = total ? score/total : 0;
+  let emoji="🎯", msg="Good effort!";
+  if (pct===1) { emoji="🏆"; msg="Perfect run!"; launchConfetti(100); }
+  else if (pct>=0.85) { emoji="🔥"; msg="Excellent!"; }
+  else if (pct>=0.65) { emoji="💪"; msg="Solid work!"; }
+  else if (pct>=0.4) { emoji="👍"; msg="Keep grinding!"; }
+  else { emoji="📚"; msg="Practice makes perfect"; }
+  document.getElementById("resultEmoji").textContent = emoji;
+  document.getElementById("resultMsg").textContent = msg;
+  let sub = "";
+  if (bestStreakThisRun>=3) sub += `Best streak: ${bestStreakThisRun} 🔥  `;
+  if (endless) sub += `${totalAnswered} questions answered`;
+  document.getElementById("resultSub").textContent = sub;
+  const achBox = document.getElementById("newAch");
+  if (newAch) {
+    achBox.classList.remove("hidden");
+    achBox.innerHTML = `Achievement unlocked: ${newAch.icon} <strong>${newAch.name}</strong>`;
+  } else achBox.classList.add("hidden");
+  showScreen("results");
+}
+
+function restart() { startMode(mode); }
+function backToMenu() { clearInterval(timerId); updateMenuStats(); showScreen("menu"); }
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+updateMenuStats();
+</script>
+</body>
+</html>
